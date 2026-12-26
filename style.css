@@ -32,6 +32,13 @@ body {
     transition: background-color 0.3s, border-color 0.3s;
 }
 
+a.data-source-btn {
+    display: inline-block;
+    text-decoration: none;
+    color: inherit;
+    box-sizing: border-box;
+}
+
 .filter-btn:hover, .data-source-btn:hover {
     background-color: #e9e9e9;
 }

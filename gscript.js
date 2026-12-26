@@ -100,7 +100,10 @@ function toggleDarkMode(on) {
 // Function to fetch data from a given URL and populate the table
 function fetchData(url, searchText = '') {
     return fetch(url)
-        .then(response => response.text())
+        .then(response => {
+            if (!response.ok) throw new Error(`Failed to load data (${response.status})`);
+            return response.text();
+        })
         .then(text => {
             csvData = parseCSV(text);
             currentData = csvData;
@@ -126,6 +129,7 @@ document.getElementById('dark-mode-toggle').addEventListener('click', function()
 // Combined DOMContentLoaded event listener
 document.addEventListener('DOMContentLoaded', function() {
     const searchBox = document.getElementById('searchBox');
+    BattleTable.bindNavigation();
     const searchText = getUrlParameter('search') || '';
     searchBox.value = searchText;
 

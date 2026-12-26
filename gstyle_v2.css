@@ -32,6 +32,13 @@ body {
     transition: background-color 0.3s, border-color 0.3s;
 }
 
+a.data-source-btn {
+    display: inline-block;
+    text-decoration: none;
+    color: inherit;
+    box-sizing: border-box;
+}
+
 .filter-btn:hover, .data-source-btn:hover {
     background-color: #e9e9e9;
 }
@@ -115,7 +122,7 @@ input#searchBox {
 }
 
 /* Set widths for specific columns */
-/* Name #1,Name #2,Event,Location,Stadt,Type,Year,Channel,Uploaded,URL,Views,ID,hidden */
+/* Name #1, Name #2, Event, Location, Stadt, Type, Year, Channel, Uploaded, URL, Views */
 #data-table th:nth-child(1), #data-table td:nth-child(1) { width: 15%; } /* MC Name #1 */
 #data-table th:nth-child(2), #data-table td:nth-child(2) { width: 15%; } /* MC Name #2 */
 #data-table th:nth-child(3), #data-table td:nth-child(3) { width: 13%; } /* Event */
@@ -127,11 +134,6 @@ input#searchBox {
 #data-table th:nth-child(9), #data-table td:nth-child(9) { width: 8.5%; } /* Uploaded */
 #data-table th:nth-child(10), #data-table td:nth-child(10) { width: 4%; } /* URL */
 #data-table th:nth-child(11), #data-table td:nth-child(11) { width: 7.5%; } /* Views */
-/* Hide ID and hidden columns */
-#data-table th:nth-child(12), #data-table td:nth-child(12),
-#data-table th:nth-child(13), #data-table td:nth-child(13) {
-    display: none;
-}
 
 /* General cell styling */
 #data-table th, #data-table td {

@@ -280,6 +280,39 @@ for (const [page, script, csv] of [pages[0], pages[2]]) {
     });
 }
 
+test('gscript_v2.js: visible rows omit ID and hidden cells', async t => {
+    const fixture = csvFixture(true, [{
+        'Name #1': 'Shizu',
+        ID: 'J0qDMBdgcGM',
+        hidden: 'machine-only-event-text',
+        Event: 'Public Event'
+    }]);
+    const app = await load(t, 'gindex_v2.html', 'gscript_v2.js', 'gsheet_battle_events_v2.csv', '', fixture);
+    const row = rows(app.document)[0];
+    assert.equal(row.cells.length, 11);
+    assert.equal(app.document.querySelectorAll('#data-table thead th').length, 11);
+    assert.equal(row.textContent.includes('J0qDMBdgcGM'), false);
+    assert.equal(row.textContent.includes('machine-only-event-text'), false);
+    assert.equal(row.cells[2].textContent.includes('Public Event'), true);
+});
+
+test('gscript_v2.js: fetch failure preserves table headers', async t => {
+    const app = await load(t, 'gindex_v2.html', 'gscript_v2.js', 'gsheet_battle_events_v2.csv', '', csvFixture(true, [{}]));
+    app.window.fetch = async () => ({ ok: false, status: 503, text: async () => 'unavailable' });
+    await app.window.fetchData('/data/gsheet_battle_events_v2.csv');
+    await tick();
+    assert.equal(app.document.querySelectorAll('#data-table thead th').length, 11);
+    assert.match(rows(app.document)[0].textContent, /Error (displaying|loading) data/i);
+});
+
+test('pages expose navigation through data attributes instead of inline handlers', async t => {
+    for (const [page, script, csv] of pages) {
+        const app = await load(t, page, script, csv);
+        assert.equal(app.document.querySelectorAll('[onclick]').length, 0);
+        assert.ok(app.document.querySelector('[data-navigate], [data-return-database], [data-refresh-online]'));
+    }
+});
+
 test('curated event fallback uses IDs and never replaces manual fields or mutates source rows', async t => {
     const app = await load(t,'gindex_v2.html','gscript_v2.js','gsheet_battle_events_v2.csv','',csvFixture(true,[{}]));
     const curated = [['ID','Event','Location','Stadt'],['one','','',''],['two','Manual event','Manual venue','Manual city']];

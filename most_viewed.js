@@ -203,8 +203,17 @@ function renderYearlyBattles(yearlyData) {
 function handleError(message) {
     const mcBody = document.getElementById('top-mc-body');
     const yearlyContainer = document.getElementById('yearly-sections');
-    mcBody.innerHTML = `<tr><td colspan="4">${message}</td></tr>`;
-    yearlyContainer.innerHTML = `<p>${message}</p>`;
+    mcBody.replaceChildren();
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = message;
+    tr.appendChild(td);
+    mcBody.appendChild(tr);
+    yearlyContainer.replaceChildren();
+    const notice = document.createElement('p');
+    notice.textContent = message;
+    yearlyContainer.appendChild(notice);
 }
 
 function formatPlainTable(headers, rows) {
@@ -351,6 +360,7 @@ function initCopyDelegation() {
 }
 
 function init() {
+    BattleTable.bindNavigation();
     initThemeToggle();
     initCopyDelegation();
 
