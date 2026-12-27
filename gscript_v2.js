@@ -227,7 +227,10 @@
             })
             .catch(error => {
                 console.error('Error fetching the CSV file:', error);
-                handleTableError(error);
+                const tableBody = document.getElementById('data-table')?.getElementsByTagName('tbody')[0];
+                const hasRenderedRows = Boolean(tableBody && [...tableBody.rows].some(row => row.cells.length > 1));
+                // Keep the current table if a refresh/redirect fetch fails after rows are already shown.
+                if (!hasRenderedRows) handleTableError(error);
             });
     }
     

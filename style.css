@@ -248,6 +248,20 @@ body.dark-mode footer {
     color: #c7a2ff;
 }
 
+.dark-mode a.data-source-btn,
+.dark-mode a.data-source-btn:hover,
+.dark-mode a.data-source-btn:focus,
+.dark-mode a.data-source-btn:visited {
+    color: #fff;
+    text-decoration: none;
+    background-color: #333;
+}
+
+.dark-mode a.data-source-btn:hover,
+.dark-mode a.data-source-btn:focus {
+    background-color: #2a2a2a;
+}
+
 .tooltip {
     position: relative;
     display: inline-block;
