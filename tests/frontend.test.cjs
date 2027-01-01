@@ -280,6 +280,110 @@ for (const [page, script, csv] of [pages[0], pages[2]]) {
     });
 }
 
+test('gscript_v2.js: visible rows omit ID and hidden cells', async t => {
+    const fixture = csvFixture(true, [{
+        'Name #1': 'Shizu',
+        ID: 'J0qDMBdgcGM',
+        hidden: 'machine-only-event-text',
+        Event: 'Public Event'
+    }]);
+    const app = await load(t, 'gindex_v2.html', 'gscript_v2.js', 'gsheet_battle_events_v2.csv', '', fixture);
+    const row = rows(app.document)[0];
+    assert.equal(row.cells.length, 11);
+    assert.equal(app.document.querySelectorAll('#data-table thead th').length, 11);
+    assert.equal(row.textContent.includes('J0qDMBdgcGM'), false);
+    assert.equal(row.textContent.includes('machine-only-event-text'), false);
+    assert.equal(row.cells[2].textContent.includes('Public Event'), true);
+});
+
+test('gscript_v2.js: initial fetch failure preserves table headers', async t => {
+    const errors = [];
+    const dom = new JSDOM(fs.readFileSync(path.join(root, 'gindex_v2.html'), 'utf8'), {
+        url: 'https://battledb.test/gindex_v2.html', runScripts: 'outside-only',
+        virtualConsole: new VirtualConsole().on('jsdomError', error => errors.push(error))
+    });
+    t.after(() => dom.window.close());
+    const { window } = dom;
+    await new Promise(resolve => window.document.addEventListener('DOMContentLoaded', resolve));
+    window.console = { log() {}, warn() {}, error(...args) { errors.push(args); } };
+    window.fetch = async url => url === 'info.yml'
+        ? { ok: true, text: async () => '' }
+        : { ok: false, status: 503, text: async () => 'unavailable' };
+    window.jsyaml = { load: () => ({ last_updated_time: '2026-10-01 12-00' }) };
+    vm.runInContext(fs.readFileSync(path.join(root, 'table_helpers.js'), 'utf8'), dom.getInternalVMContext());
+    vm.runInContext(fs.readFileSync(path.join(root, 'gscript_v2.js'), 'utf8'), dom.getInternalVMContext());
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    await tick();
+    await tick();
+    assert.equal(window.document.querySelectorAll('#data-table thead th').length, 11);
+    assert.match(rows(window.document)[0].textContent, /Error (displaying|loading) data/i);
+});
+
+test('gscript_v2.js: failed refresh keeps existing rendered rows', async t => {
+    const fixture = csvFixture(true, [{ 'Name #1': 'Shizu', 'Name #2': 'Kato' }]);
+    const app = await load(t, 'gindex_v2.html', 'gscript_v2.js', 'gsheet_battle_events_v2.csv', '', fixture);
+    const before = rows(app.document).map(row => row.textContent);
+    assert.equal(before.length, 1);
+    app.window.fetch = async () => ({ ok: false, status: 503, text: async () => 'unavailable' });
+    await app.window.fetchData('/data/gsheet_battle_events_v2.csv');
+    await tick();
+    assert.equal(app.document.querySelectorAll('#data-table thead th').length, 11);
+    assert.deepEqual(rows(app.document).map(row => row.textContent), before);
+    assert.equal(rows(app.document)[0].cells[0].textContent.includes('Shizu'), true);
+});
+
+test('pages expose navigation through data attributes instead of inline handlers', async t => {
+    for (const [page, script, csv] of [...pages, ['most_viewed.html', 'most_viewed.js', 'battle_events.csv'], ['subpage.html', 'subpage.js', 'battle_events.csv']]) {
+        const app = await load(t, page, script, csv);
+        assert.equal(app.document.querySelectorAll('[onclick]').length, 0);
+        assert.ok(app.document.querySelector('[data-navigate], [data-return-database], [data-refresh-online]'));
+    }
+});
+
+test('database pages navigate when data-navigate and refresh controls are clicked', async t => {
+    for (const [page, script, csv] of pages) {
+        const app = await load(t, page, script, csv);
+        const BattleTable = app.window.eval('BattleTable');
+        const navigated = [];
+        BattleTable.navigate = target => { navigated.push(target); };
+        let refreshed = 0;
+        if (typeof app.window.fetchOnlineData === 'function') {
+            app.window.fetchOnlineData = () => { refreshed += 1; };
+        }
+        const navigateButtons = [...app.document.querySelectorAll('[data-navigate]')];
+        assert.ok(navigateButtons.length > 0, page);
+        for (const button of navigateButtons) button.click();
+        assert.deepEqual(navigated, navigateButtons.map(button => button.dataset.navigate));
+        const refresh = app.document.querySelector('[data-refresh-online]');
+        if (refresh) {
+            refresh.click();
+            assert.equal(refreshed, 1);
+        }
+    }
+});
+
+test('most_viewed.html back button click returns to the curated database', async t => {
+    const app = await load(t, 'most_viewed.html', 'most_viewed.js', 'battle_events.csv', '?returnTo=gindex_v2.html&search=Shizu');
+    const BattleTable = app.window.eval('BattleTable');
+    const navigated = [];
+    BattleTable.navigate = target => { navigated.push(target); };
+    const back = app.document.querySelector('[data-return-database]');
+    assert.ok(back);
+    back.click();
+    assert.deepEqual(navigated, ['gindex_v2.html']);
+});
+
+test('subpage.html back button click returns to the main database', async t => {
+    const app = await load(t, 'subpage.html', 'subpage.js', 'battle_events.csv', '?returnTo=index.html');
+    const BattleTable = app.window.eval('BattleTable');
+    const navigated = [];
+    BattleTable.navigate = target => { navigated.push(target); };
+    const back = app.document.querySelector('[data-return-database]');
+    assert.ok(back);
+    back.click();
+    assert.deepEqual(navigated, ['index.html']);
+});
+
 test('curated event fallback uses IDs and never replaces manual fields or mutates source rows', async t => {
     const app = await load(t,'gindex_v2.html','gscript_v2.js','gsheet_battle_events_v2.csv','',csvFixture(true,[{}]));
     const curated = [['ID','Event','Location','Stadt'],['one','','',''],['two','Manual event','Manual venue','Manual city']];

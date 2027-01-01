@@ -1,4 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
+    if (typeof BattleTable !== 'undefined') {
+        BattleTable.bindNavigation();
+    }
+
     const darkModeToggle = document.getElementById('dark-mode-toggle');
     if (!darkModeToggle) {
         return;

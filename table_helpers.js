@@ -64,6 +64,21 @@ const BattleTable = {
         this.navigate(params.get('returnTo') === 'gindex_v2.html' ? 'gindex_v2.html' : 'index.html');
     },
 
+    // Wire data-* navigation without inline onclick handlers (CSP-friendly).
+    bindNavigation() {
+        document.querySelectorAll('[data-navigate]').forEach(element => {
+            element.addEventListener('click', () => this.navigate(element.dataset.navigate));
+        });
+        document.querySelectorAll('[data-return-database]').forEach(element => {
+            element.addEventListener('click', () => this.returnToDatabase());
+        });
+        document.querySelectorAll('[data-refresh-online]').forEach(element => {
+            element.addEventListener('click', () => {
+                if (typeof window.fetchOnlineData === 'function') window.fetchOnlineData();
+            });
+        });
+    },
+
     bindSort(refresh) {
         const select = document.getElementById('sort-order');
         select.addEventListener('change', refresh);

@@ -32,6 +32,13 @@ body {
     transition: background-color 0.3s, border-color 0.3s;
 }
 
+a.data-source-btn {
+    display: inline-block;
+    text-decoration: none;
+    color: inherit;
+    box-sizing: border-box;
+}
+
 .filter-btn:hover, .data-source-btn:hover {
     background-color: #e9e9e9;
 }
@@ -239,6 +246,20 @@ body.dark-mode footer {
 
 .dark-mode a:visited {
     color: #c7a2ff;
+}
+
+.dark-mode a.data-source-btn,
+.dark-mode a.data-source-btn:hover,
+.dark-mode a.data-source-btn:focus,
+.dark-mode a.data-source-btn:visited {
+    color: #fff;
+    text-decoration: none;
+    background-color: #333;
+}
+
+.dark-mode a.data-source-btn:hover,
+.dark-mode a.data-source-btn:focus {
+    background-color: #2a2a2a;
 }
 
 .tooltip {

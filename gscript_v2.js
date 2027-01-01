@@ -21,11 +21,10 @@
                 count++; // Increment count for each row
                 const tr = document.createElement('tr');
                 
-                // Define the order of columns we want
-                // Name #1,Name #2,Event,Location,Stadt,Type,Year,Channel,Uploaded,URL,Views,ID,hidden
-                // 0 Name #1	1 Name #2	2 Event	3 Location	4 Stadt	5 Type	6 Year	7 Channel	8 Uploaded	9 URL	10 Views 11 ID 12 hidden
-                const columnOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-                
+                // Visible columns only — ID/hidden/Processed stay out of the DOM.
+                // Name #1, Name #2, Event, Location, Stadt, Type, Year, Channel, Uploaded, URL, Views
+                const columnOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
                 columnOrder.forEach(cellIndex => {
                     const td = document.createElement('td');
                     const rawValue = String(BattleTable.displayValue(row, data[0], cellIndex) ?? '');
@@ -206,22 +205,32 @@
     function handleTableError(error) {
         console.error('Error populating table:', error);
         const tableBody = document.getElementById('data-table').getElementsByTagName('tbody')[0];
-        tableBody.innerHTML = '<tr><td colspan="13">Error displaying data. Please try again later.</td></tr>';
+        tableBody.replaceChildren();
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 11;
+        td.textContent = 'Error displaying data. Please try again later.';
+        tr.appendChild(td);
+        tableBody.appendChild(tr);
     }
 
     // Reapply the active search and column filters after loading fresh data.
     function fetchData(url) {
         return fetch(url)
-            .then(response => response.text())
+            .then(response => {
+                if (!response.ok) throw new Error(`Failed to load data (${response.status})`);
+                return response.text();
+            })
             .then(text => {
                 csvData = BattleTable.enrichCurated(parseCSV(text), importedData);
-                console.log('CSV Headers:', csvData[0]);
-                console.log('CSV Data loaded:', csvData.length, 'rows');
                 applyFilters(document.getElementById('searchBox').value);
             })
             .catch(error => {
                 console.error('Error fetching the CSV file:', error);
-                document.getElementById('data-table').innerHTML = '<tr><td>Error loading data. Please try again later.</td></tr>';
+                const tableBody = document.getElementById('data-table')?.getElementsByTagName('tbody')[0];
+                const hasRenderedRows = Boolean(tableBody && [...tableBody.rows].some(row => row.cells.length > 1));
+                // Keep the current table if a refresh/redirect fetch fails after rows are already shown.
+                if (!hasRenderedRows) handleTableError(error);
             });
     }
     
@@ -250,10 +259,6 @@
         return filterDisplay;
     }
 
-    console.log('CSV Headers:', csvData[0]);
-
-
-
     document.getElementById('dark-mode-toggle').addEventListener('click', function() {
         const isDarkMode = document.body.classList.toggle('dark-mode');
         localStorage.setItem("theme", isDarkMode ? "dark" : "light");
@@ -262,6 +267,7 @@
     // Combined DOMContentLoaded event listener
     document.addEventListener('DOMContentLoaded', function() {
         const searchBox = document.getElementById('searchBox');
+        BattleTable.bindNavigation();
         BattleTable.restoreControls();
         if (searchBox) {
             searchBox.value = getGlobalSearchFromURL();
